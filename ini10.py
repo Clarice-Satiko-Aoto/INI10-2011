@@ -109,8 +109,10 @@ if len(codigos_modalidades) > 0:
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
         if not df_det_filtrado.empty:
             st.dataframe(df_det_filtrado[[
-                'id', 'Normativa', 'Espécie', 'Início_defeso', 'fim_defeso', 
-                'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
+                'Normativa', 'Início_defeso', 'fim_defeso', 
+                'inicio_temporada_pesca', 'fim_temporada_pesca', 
+                'tamanho_minimo_cm', 'limite_captura-cota-ton','estados_abrangidos', 
+                'metodos_petrechos'
             ]])
         else:
             st.info("Nenhum detalhamento de defeso cadastrado para essas portarias.")
