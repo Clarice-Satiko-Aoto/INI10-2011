@@ -6,8 +6,8 @@ st.set_page_config(page_title="Ordenamento Pesqueiro - INI 10/2011", layout="wid
 # 1. Carregamento dos dados com cache do Streamlit
 @st.cache_data
 def carregar_dados():
-    base_path = "INI 10_2011_.xlsx"
-    portarias_path = "INI-to-cod.xlsx"
+    base_path = "/content/drive/MyDrive/SNPI/normativas/INI 10_2011_.xlsx"
+    portarias_path = "/content/drive/MyDrive/SNPI/normativas/INI-to-cod.xlsx"
     
     # Leitura
     df_mod = pd.read_excel(base_path, sheet_name="modalidades")
@@ -25,14 +25,12 @@ def carregar_dados():
     df_port.fillna('', inplace=True)
     df_port['CodINI10-2011'] = df_port['CodINI10-2011'].astype(str)
     
-    # Tratamento df_detalhamento corrigindo o erro de conversão de data (float/NaN/NaT)
+    # Tratamento df_detalhamento corrigindo o erro de conversão de data
     df_det.fillna('', inplace=True)
     colunas_data = ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']
     for col in colunas_data:
         if col in df_det.columns:
-            # Converte de forma segura tratando nulos, vazios e NaT primeiro
             datas_convertidas = pd.to_datetime(df_det[col], errors='coerce')
-            # Mantém apenas dia/mês formatados onde a conversão funcionou, senão fica vazio
             df_det[col] = datas_convertidas.apply(lambda x: x.strftime('%d/%m') if pd.notnull(x) else '')
             
     return df_mod, df_port, df_det
@@ -58,23 +56,19 @@ def gerar_resultado(modalidade):
 st.title("🔍 Consulta de Regulamentação e Atos Normativos")
 st.markdown("Consulte as portarias e detalhamentos de ordenamento pesqueiro com base na **INI 10/2011**.")
 
-# Lista ordenada de espécies para o dropdown
 sp_alvo = sorted(df_mod_raw['Espécie-alvo'].dropna().unique().tolist())
-
 especie_selecionada = st.selectbox(
     "Selecione a Espécie-Alvo:",
     options=sp_alvo
 )
 
 if especie_selecionada:
-    # Filtra as modalidades associadas à espécie selecionada
     df_selecionado = df_mod_raw[df_mod_raw['Espécie-alvo'] == especie_selecionada]
     codigos_modalidades = df_selecionado['Cod INI10.2011'].unique()
     
     st.subheader("📌 Modalidades Identificadas")
     st.dataframe(df_selecionado[['Cod INI10.2011', 'Modalidade', 'Método', 'Área de operação']])
     
-    # Busca e consolida todas as portarias aplicáveis
     resultados_lista = []
     for cod in codigos_modalidades:
         df_temp = gerar_resultado(cod)
@@ -86,7 +80,6 @@ if especie_selecionada:
         st.subheader("📄 Atos Normativos Relacionados (Portarias)")
         st.dataframe(df_teste[['id', 'Portaria', 'Ementa', 'tipo_ato', 'link']])
         
-        # Filtra o detalhamento operacional pelas portarias encontradas
         df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
         
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
