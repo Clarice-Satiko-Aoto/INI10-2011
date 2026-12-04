@@ -124,7 +124,7 @@ if len(codigos_modalidades) > 0:
         df_teste = pd.concat(resultados_lista).drop_duplicates(subset=['id'])
 
         st.subheader("📄 Atos Normativos Relacionados")
-        st.dataframe(df_teste[['Portaria', 'Ementa', 'Link']])
+        st.dataframe(df_teste[['Portaria', 'Ementa', 'link']])
 
         # Filtra o detalhamento operacional pelas portarias encontradas
         df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
