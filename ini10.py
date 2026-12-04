@@ -29,7 +29,7 @@ def localizar_excel() -> Path:
     st.stop()
 
 
-@st.cache_data
+#@st.cache_data
 #def carregar_dados():
  #   arquivo = localizar_excel()
   #  modalidades = pd.read_excel(arquivo, sheet_name="modalidades")
