@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 
@@ -9,31 +8,31 @@ st.set_page_config(page_title="Ordenamento Pesqueiro - INI 10/2011", layout="wid
 def carregar_dados():
     base_path = "INI 10_2011_.xlsx"
     portarias_path = "INI-to-cod.xlsx"
-    
+
     # Leitura
     df_mod = pd.read_excel(base_path, sheet_name="modalidades")
     df_port = pd.read_excel(portarias_path, sheet_name="portarias")
     df_det = pd.read_excel(portarias_path, sheet_name="detalhamento")
-    
+
     # Tratamento df_mod_raw
     df_mod['Cod INI10.2011'] = df_mod['Cod INI10.2011'].astype(str).str.strip()
     df_mod.loc[df_mod['Modalidade'] == 'Espinhel vertical/Covos', 'Cod INI10.2011'] = '1.10'
     df_mod.drop(index=8, inplace=True, errors='ignore')
-    
+
     # Tratamento df_portarias
     if 'Unnamed: 11' in df_port.columns:
         df_port.drop(columns=['Unnamed: 11'], inplace=True)
     df_port.fillna('', inplace=True)
     df_port['CodINI10-2011'] = df_port['CodINI10-2011'].astype(str)
-    
+
     # Tratamento df_detalhamento corrigindo o erro de conversão de data
-    #df_det.fillna('', inplace=True)
+    df_det.fillna('', inplace=True)
     colunas_data = ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']
     for col in colunas_data:
         if col in df_det.columns:
             datas_convertidas = pd.to_datetime(df_det[col], errors='coerce')
             df_det[col] = datas_convertidas.apply(lambda x: x.strftime('%d/%m') if pd.notnull(x) else '')
-            
+
     return df_mod, df_port, df_det
 
 try:
@@ -89,30 +88,52 @@ else:  # Por Código INI
 if len(codigos_modalidades) > 0:
     if not df_selecionado.empty:
         st.subheader("📌 Modalidades Identificadas")
-        st.dataframe(df_selecionado[['Cod INI10.2011', 'Método','Modalidade', 'Outras definições regionais', 'Espécie-alvo','Captura incidental','Fauna Acompanhante', 'Autorização complementar', 'Especies autorizacao complementar','Área de operação']])
-    
+        
+        # Exibição de cada modalidade encontrada no formato de duas colunas (Chave / Valor)
+        for idx, row in df_selecionado.iterrows():
+            st.markdown(f"### Modalidade Código: {row['Cod INI10.2011']}")
+            
+            # Mapeamento de campos amigáveis
+            campos = {
+                "Código INI 10/2011": row.get('Cod INI10.2011', ''),
+                "Método": row.get('Método', ''),
+                "Modalidade": row.get('Modalidade', ''),
+                "Outras Definições Regionais": row.get('Outras definições regionais', ''),
+                "Espécie-Alvo": row.get('Espécie-alvo', ''),
+                "Captura Incidental": row.get('Captura incidental', ''),
+                "Fauna Acompanhante": row.get('Fauna Acompanhante', ''),
+                "Autorização Complementar": row.get('Autorização complementar', ''),
+                "Espécies Autorização Complementar": row.get('Especies autorizacao complementar', ''),
+                "Área de Operação": row.get('Área de operação', '')
+            }
+            
+            for label, valor in campos.items():
+                if pd.notnull(valor) and str(valor).strip() != '':
+                    col1, col2 = st.columns([1, 3])
+                    col1.markdown(f"**{label}**")
+                    col2.write(str(valor))
+            st.markdown("--- ")
+
     # Busca e consolida todas as portarias aplicáveis
     resultados_lista = []
     for cod in codigos_modalidades:
         df_temp = gerar_resultado(cod)
         resultados_lista.append(df_temp)
-        
+
     if resultados_lista and any(not d.empty for d in resultados_lista):
         df_teste = pd.concat(resultados_lista).drop_duplicates(subset=['id'])
-        
+
         st.subheader("📄 Atos Normativos Relacionados (Portarias)")
-        st.dataframe(df_teste[['Portaria', 'Ementa', 'link']])
-        
+        st.dataframe(df_teste[['id', 'Portaria', 'Ementa', 'tipo_ato', 'link']])
+
         # Filtra o detalhamento operacional pelas portarias encontradas
         df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
-        
+
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
         if not df_det_filtrado.empty:
             st.dataframe(df_det_filtrado[[
-                'Normativa', 'Início_defeso', 'fim_defeso', 
-                'inicio_temporada_pesca', 'fim_temporada_pesca', 
-                'tamanho_minimo_cm', 'limite_captura-cota-ton','estados_abrangidos', 
-                'metodos_petrechos'
+                'id', 'Normativa', 'Espécie', 'Início_defeso', 'fim_defeso',
+                'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
             ]])
         else:
             st.info("Nenhum detalhamento de defeso cadastrado para essas portarias.")
