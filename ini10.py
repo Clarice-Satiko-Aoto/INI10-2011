@@ -89,7 +89,7 @@ else:  # Por Código INI
 if len(codigos_modalidades) > 0:
     if not df_selecionado.empty:
         st.subheader("📌 Modalidades Identificadas")
-        st.dataframe(df_selecionado[['Cod INI10.2011', 'Modalidade', 'Método', 'Área de operação']])
+        st.dataframe(df_selecionado[['Cod INI10.2011', 'Método','Modalidade', 'Outras definições regionais', 'Espécie-alvo','Captura incidental','Fauna Acompanhante', 'Autorização complementar', 'Especies autorizacao complementar','Área de operação']])
     
     # Busca e consolida todas as portarias aplicáveis
     resultados_lista = []
@@ -101,7 +101,7 @@ if len(codigos_modalidades) > 0:
         df_teste = pd.concat(resultados_lista).drop_duplicates(subset=['id'])
         
         st.subheader("📄 Atos Normativos Relacionados (Portarias)")
-        st.dataframe(df_teste[['id', 'Portaria', 'Ementa', 'tipo_ato', 'link']])
+        st.dataframe(df_teste[['Portaria', 'Ementa', 'link']])
         
         # Filtra o detalhamento operacional pelas portarias encontradas
         df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
