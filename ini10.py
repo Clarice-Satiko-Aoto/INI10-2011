@@ -1,95 +1,95 @@
-from pathlib import Path
-
-import pandas as pd
 import streamlit as st
+import pandas as pd
 
-st.set_page_config(page_title="INI 10/2011", layout="wide")
+st.set_page_config(page_title="Ordenamento Pesqueiro - INI 10/2011", layout="wide")
 
-BASE_DIR = Path(__file__).parent
+# 1. Carregamento dos dados com cache do Streamlit
+@st.cache_data
+def carregar_dados():
+    base_path = "INI 10_2011_.xlsx"
+    portarias_path = "INI-to-cod.xlsx"
+    
+    # Leitura
+    df_mod = pd.read_excel(base_path, sheet_name="modalidades")
+    df_port = pd.read_excel(portarias_path, sheet_name="portarias")
+    df_det = pd.read_excel(portarias_path, sheet_name="detalhamento")
+    
+    # Tratamento df_mod_raw
+    df_mod['Cod INI10.2011'] = df_mod['Cod INI10.2011'].astype(str).str.strip()
+    df_mod.loc[df_mod['Modalidade'] == 'Espinhel vertical/Covos', 'Cod INI10.2011'] = '1.10'
+    df_mod.drop(index=8, inplace=True, errors='ignore')
+    
+    # Tratamento df_portarias
+    if 'Unnamed: 11' in df_port.columns:
+        df_port.drop(columns=['Unnamed: 11'], inplace=True)
+    df_port.fillna('', inplace=True)
+    df_port['CodINI10-2011'] = df_port['CodINI10-2011'].astype(str)
+    
+    # Tratamento df_detalhamento
+    df_det.fillna('', inplace=True)
+    for col in ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']:
+        if col in df_det.columns:
+            df_det[col] = pd.to_datetime(df_det[col], errors='coerce').dt.strftime('%d/%m').fillna('')
+            
+    return df_mod, df_port, df_det
 
-
-def localizar_excel() -> Path:
-    """Procura o Excel da INI10 na raiz do projeto e em subpastas."""
-    candidatos = [
-        BASE_DIR / "INI-to-cod.xlsx",
-        BASE_DIR / "INI 10_2011_.xlsx",
-    ]
-    for caminho in candidatos:
-        if caminho.exists():
-            return caminho
-
-    # busca flexível: qualquer .xlsx com "ini" no nome, ignorando maiúsculas
-    for caminho in BASE_DIR.rglob("*.xlsx"):
-        if "ini" in caminho.name.lower():
-            return caminho
-
-    arquivos = [str(p.relative_to(BASE_DIR)) for p in BASE_DIR.rglob("*") if p.is_file()]
-    st.error("Arquivo Excel da INI 10/2011 não encontrado no repositório.")
-    st.write("Arquivos disponíveis no app:", arquivos)
+try:
+    df_mod_raw, df_portarias, df_detalhamento = carregar_dados()
+except Exception as e:
+    st.error(f"Erro ao carregar arquivos do Google Drive: {e}")
     st.stop()
 
+# 2. Função de correspondência auxiliar
+def contem_codigo(celula, busca):
+    if not celula:
+        return False
+    codigos = [c.strip() for c in str(celula).split(',')]
+    return busca in codigos
 
-#@st.cache_data
-#def carregar_dados():
- #   arquivo = localizar_excel()
-  #  modalidades = pd.read_excel(arquivo, sheet_name="modalidades")
-   # normas = pd.read_excel(arquivo, sheet_name="normas_correlacionadas")
-    #return modalidades, normas
+def gerar_resultado(modalidade):
+    df_resultado = df_portarias[df_portarias['CodINI10-2011'].apply(lambda x: contem_codigo(x, modalidade))]
+    return df_resultado
 
-#df_raw, df_normas_raw = carregar_dados()
+# 3. Interface da aplicação no Streamlit
+st.title("🔍 Consulta de Regulamentação e Atos Normativos")
+st.markdown("Consulte as portarias e detalhamentos de ordenamento pesqueiro com base na **INI 10/2011**.")
 
+# Lista ordenada de espécies para o dropdown
+sp_alvo = sorted(df_mod_raw['Espécie-alvo'].dropna().unique().tolist())
 
-base = "INI 10_2011_.xlsx"
-portarias = "INI-to-cod.xlsx"
+especie_selecionada = st.selectbox(
+    "Selecione a Espécie-Alvo:",
+    options=sp_alvo
+)
 
-df_mod_raw = pd.read_excel(base, sheet_name="modalidades")
-df_portarias = pd.read_excel(portarias, sheet_name="portarias")
-df_detalhamento = pd.read_excel(portarias, sheet_name='detalhamento')
-
-st.title("Instrução Normativa Interministerial MPA/MMA nº 10, de 2011")
-
-# --- Filtros ---
-st.sidebar.header("Filtros")
-especies = sorted(df_mod_raw["Espécie-alvo"].dropna().unique())
-sp_selecionado = st.sidebar.selectbox("Espécie-alvo", options=especies)
-
-# --- Modalidades da espécie ---
-df_filtrado = df_mod_raw[df_mod_raw["Espécie-alvo"] == sp_selecionado]
-
-st.subheader(f"Modalidade(s) para: {sp_selecionado}")
-st.caption(f"{len(df_filtrado)} modalidade(s) encontrada(s)")
-
-# Cada modalidade em um expander, com campo/valor em tabela larga
-for _, linha in df_filtrado.iterrows():
-    titulo = f"Modalidade {linha['Cod INI10.2011']}"
-    with st.expander(titulo, expanded=len(df_filtrado) == 1):
-        detalhe = (
-            linha.astype(str)
-            .rename("Valor")
-            .rename_axis("Campo")
-            .reset_index()
-        )
-        st.dataframe(
-            detalhe,
-            hide_index=True,
-            use_container_width=True,
-            column_config={
-                "Campo": st.column_config.TextColumn("Campo", width="small"),
-                "Valor": st.column_config.TextColumn("Valor", width="large"),
-            },
-        )
-
-# --- Normas correlacionadas ---
-st.subheader("Normas correlacionadas")
-codigos = df_filtrado["Cod INI10.2011"].unique()
-st.write(codigos)
-df_normas = df_portarias[df_portarias["CodINI10-2011"].isin(codigos)]
-
-if df_normas.empty:
-    st.info("Nenhuma norma correlacionada para esta espécie.")
-else:
-    st.dataframe(
-        df_normas.drop(columns=["Data publicacao"], errors="ignore"),
-        hide_index=True,
-        use_container_width=True,
-    )
+if especie_selecionada:
+    # Filtra as modalidades associadas à espécie selecionada
+    df_selecionado = df_mod_raw[df_mod_raw['Espécie-alvo'] == especie_selecionada]
+    codigos_modalidades = df_selecionado['Cod INI10.2011'].unique()
+    
+    st.subheader("📌 Modalidades Identificadas")
+    st.dataframe(df_selecionado[['Cod INI10.2011', 'Modalidade', 'Método', 'Área de operação']])
+    
+    # Busca e consolida todas as portarias aplicáveis
+    resultados_lista = []
+    for cod in codigos_modalidades:
+        df_temp = gerar_resultado(cod)
+        resultados_lista.append(df_temp)
+        
+    if resultados_lista:
+        df_teste = pd.concat(resultados_lista).drop_duplicates(subset=['id'])
+        
+        st.subheader("📄 Atos Normativos Relacionados (Portarias)")
+        st.dataframe(df_teste[['id', 'Portaria', 'Ementa', 'tipo_ato', 'link']])
+        
+        # Filtra o detalhamento operacional pelas portarias encontradas
+        df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
+        
+        st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
+        if not df_det_filtrado.empty:
+            st.dataframe(df_det_filtrado[[
+                'id', 'Normativa', 'Espécie', 'Início_defeso', 'fim_defeso', 
+                'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
+            ]])
+        else:
+            st.info("Nenhum detalhamento de defeso cadastrado para essas portarias.")
