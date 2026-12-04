@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).parent
 def localizar_excel() -> Path:
     """Procura o Excel da INI10 na raiz do projeto e em subpastas."""
     candidatos = [
-        #BASE_DIR / "raw_files" / "INI 10_2011_.xlsx",
+        BASE_DIR / "INI-to-cod.xlsx",
         BASE_DIR / "INI 10_2011_.xlsx",
     ]
     for caminho in candidatos:
@@ -36,19 +36,25 @@ def carregar_dados():
     normas = pd.read_excel(arquivo, sheet_name="normas_correlacionadas")
     return modalidades, normas
 
-
 df_raw, df_normas_raw = carregar_dados()
 
+
+base = "INI 10_2011_.xlsx"
+portarias = "INI-to-cod.xlsx"
+
+df_mod_raw = pd.read_excel(base, sheet_name="modalidades")
+df_portarias = pd.read_excel(portarias, sheet_name="portarias")
+df_detalhamento = pd.read_excel(portarias, sheet_name='detalhamento')
 
 st.title("Instrução Normativa Interministerial MPA/MMA nº 10, de 2011")
 
 # --- Filtros ---
 st.sidebar.header("Filtros")
-especies = sorted(df_raw["Espécie-alvo"].dropna().unique())
+especies = sorted(df_mod_raw["Espécie-alvo"].dropna().unique())
 sp_selecionado = st.sidebar.selectbox("Espécie-alvo", options=especies)
 
 # --- Modalidades da espécie ---
-df_filtrado = df_raw[df_raw["Espécie-alvo"] == sp_selecionado]
+df_filtrado = df_mod_raw[df_mod_raw["Espécie-alvo"] == sp_selecionado]
 
 st.subheader(f"Modalidade(s) para: {sp_selecionado}")
 st.caption(f"{len(df_filtrado)} modalidade(s) encontrada(s)")
@@ -76,7 +82,7 @@ for _, linha in df_filtrado.iterrows():
 # --- Normas correlacionadas ---
 st.subheader("Normas correlacionadas")
 codigos = df_filtrado["Cod INI10.2011"].unique()
-df_normas = df_normas_raw[df_normas_raw["Cod INI10.2011"].isin(codigos)]
+df_normas = df_portarias[df_portarias["CodINI10-2011"].isin(codigos)]
 
 if df_normas.empty:
     st.info("Nenhuma norma correlacionada para esta espécie.")
