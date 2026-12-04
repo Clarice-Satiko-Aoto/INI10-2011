@@ -25,11 +25,15 @@ def carregar_dados():
     df_port.fillna('', inplace=True)
     df_port['CodINI10-2011'] = df_port['CodINI10-2011'].astype(str)
     
-    # Tratamento df_detalhamento
+    # Tratamento df_detalhamento corrigindo o erro de conversão de data (float/NaN/NaT)
     df_det.fillna('', inplace=True)
-    for col in ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']:
+    colunas_data = ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']
+    for col in colunas_data:
         if col in df_det.columns:
-            df_det[col] = pd.to_datetime(df_det[col], errors='coerce').dt.strftime('%d/%m').fillna('')
+            # Converte de forma segura tratando nulos, vazios e NaT primeiro
+            datas_convertidas = pd.to_datetime(df_det[col], errors='coerce')
+            # Mantém apenas dia/mês formatados onde a conversão funcionou, senão fica vazio
+            df_det[col] = datas_convertidas.apply(lambda x: x.strftime('%d/%m') if pd.notnull(x) else '')
             
     return df_mod, df_port, df_det
 
