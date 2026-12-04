@@ -7,7 +7,7 @@ st.set_page_config(page_title="Ordenamento Pesqueiro - INI 10/2011", layout="wid
 # 1. Carregamento dos dados com cache do Streamlit
 @st.cache_data
 def carregar_dados():
-    base_path = "/INI 10_2011_.xlsx"
+    base_path = "INI 10_2011_.xlsx"
     portarias_path = "INI-to-cod.xlsx"
     
     # Leitura
