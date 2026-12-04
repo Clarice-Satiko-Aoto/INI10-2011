@@ -124,7 +124,7 @@ if len(codigos_modalidades) > 0:
         df_teste = pd.concat(resultados_lista).drop_duplicates(subset=['id'])
 
         st.subheader("📄 Atos Normativos Relacionados (Portarias)")
-        st.dataframe(df_teste[['id', 'Portaria', 'Ementa', 'tipo_ato', 'link']])
+        st.dataframe(df_teste[['Portaria', 'Ementa', 'tipo_ato', 'link']])
 
         # Filtra o detalhamento operacional pelas portarias encontradas
         df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
@@ -132,7 +132,7 @@ if len(codigos_modalidades) > 0:
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
         if not df_det_filtrado.empty:
             st.dataframe(df_det_filtrado[[
-                'id', 'Normativa', 'Espécie', 'Início_defeso', 'fim_defeso',
+                'Normativa', 'Espécie', 'Início_defeso', 'fim_defeso',
                 'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
             ]])
         else:
