@@ -30,13 +30,13 @@ def localizar_excel() -> Path:
 
 
 @st.cache_data
-def carregar_dados():
-    arquivo = localizar_excel()
-    modalidades = pd.read_excel(arquivo, sheet_name="modalidades")
-    normas = pd.read_excel(arquivo, sheet_name="normas_correlacionadas")
-    return modalidades, normas
+#def carregar_dados():
+ #   arquivo = localizar_excel()
+  #  modalidades = pd.read_excel(arquivo, sheet_name="modalidades")
+   # normas = pd.read_excel(arquivo, sheet_name="normas_correlacionadas")
+    #return modalidades, normas
 
-df_raw, df_normas_raw = carregar_dados()
+#df_raw, df_normas_raw = carregar_dados()
 
 
 base = "INI 10_2011_.xlsx"
@@ -82,6 +82,7 @@ for _, linha in df_filtrado.iterrows():
 # --- Normas correlacionadas ---
 st.subheader("Normas correlacionadas")
 codigos = df_filtrado["Cod INI10.2011"].unique()
+st.write(codigos)
 df_normas = df_portarias[df_portarias["CodINI10-2011"].isin(codigos)]
 
 if df_normas.empty:
