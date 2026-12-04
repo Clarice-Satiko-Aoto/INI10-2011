@@ -27,7 +27,7 @@ def carregar_dados():
     df_port['CodINI10-2011'] = df_port['CodINI10-2011'].astype(str)
     
     # Tratamento df_detalhamento corrigindo o erro de conversão de data
-    df_det.fillna('', inplace=True)
+    #df_det.fillna('', inplace=True)
     colunas_data = ['Início_defeso', 'fim_defeso', 'inicio_temporada_pesca', 'fim_temporada_pesca']
     for col in colunas_data:
         if col in df_det.columns:
