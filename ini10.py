@@ -127,15 +127,15 @@ if len(codigos_modalidades) > 0:
         st.dataframe(df_teste[['Portaria', 'Ementa', 'link']])
 
         # Filtra o detalhamento operacional pelas portarias encontradas
-        df_det_filtrado = df_det[df_det['id'].isin(df_teste['id'])]
+        #df_det_filtrado = df_det[df_det['id'].isin(df_teste['id'])]
 
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
-        if not df_det_filtrado.empty:
-            st.dataframe(df_det_filtrado[[
-                'Normativa', 'Espécie', 'Inicio_defeso', 'fim_defeso',
-                'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
-            ]])
-        else:
-            st.info("Nenhum detalhamento de defeso cadastrado para essas portarias.")
-    else:
-        st.info("Nenhuma portaria relacionada encontrada para o(s) código(s) selecionado(s).")
+        #if not df_det_filtrado.empty:
+          #  st.dataframe(df_det_filtrado[[
+           #     'Normativa', 'Espécie', 'Inicio_defeso', 'fim_defeso',
+            #    'inicio_temporada_pesca', 'fim_temporada_pesca', 'Região'
+            #]])
+        #else:
+         #   st.info("Nenhum detalhamento de defeso cadastrado para essas portarias.")
+    #else:
+     #   st.info("Nenhuma portaria relacionada encontrada para o(s) código(s) selecionado(s).")
