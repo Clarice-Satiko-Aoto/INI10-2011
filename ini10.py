@@ -127,7 +127,7 @@ if len(codigos_modalidades) > 0:
         st.dataframe(df_teste[['Portaria', 'Ementa', 'link']])
 
         # Filtra o detalhamento operacional pelas portarias encontradas
-        df_det_filtrado = df_detalhamento[df_detalhamento['id'].isin(df_teste['id'])]
+        df_det_filtrado = df_det[df_det['id'].isin(df_teste['id'])]
 
         st.subheader("🗓️ Detalhamento do Ordenamento (Defesos e Temporadas)")
         if not df_det_filtrado.empty:
